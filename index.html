@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ARABIA TAXI — TCO 测算预览</title>
+  <style>
+    body { margin: 0; background: #f4f3ef; }
+
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@600;700;800&display=swap');
+
+    .at-wrap {
+      --at-bg:       #f4f3ef;
+      --at-surface:  #ffffff;
+      --at-border:   #e2e0d8;
+      --at-text:     #1a1917;
+      --at-muted:    #7a7670;
+      --at-hev:      #7c5a0d;
+      --at-hev-bg:   #fef9ed;
+      --at-hev-bd:   #f0d98a;
+      --at-ev:       #1a5fa8;
+      --at-ev-bg:    #f0f5ff;
+      --at-ev-bd:    #b8d1f5;
+      --at-swx:      #0d7a6e;
+      --at-swx-bg:   #f0faf9;
+      --at-swx-bd:   #9dd8d2;
+      --at-sws:      #2d7a4f;
+      --at-sws-bg:   #edf7f2;
+      --at-sws-bd:   #b2ddc6;
+      --at-radius:   12px;
+      --at-shadow:   0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.04);
+      font-family: 'DM Mono', 'Courier New', monospace;
+      background: var(--at-bg);
+      color: var(--at-text);
+      padding: 40px 16px 64px;
+      box-sizing: border-box;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .at-wrap *, .at-wrap *::before, .at-wrap *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    .at-wrap svg { display: block; }
+
+    /* Header */
+    .at-header { text-align: center; margin-bottom: 40px; }
+    .at-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase;
+      color: var(--at-sws); background: var(--at-sws-bg); border: 1px solid var(--at-sws-bd);
+      border-radius: 100px; padding: 5px 14px; margin-bottom: 16px;
+    }
+    .at-h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(1.55rem, 4.5vw, 2.6rem);
+      font-weight: 800; letter-spacing: -.02em; line-height: 1.15; margin-bottom: 10px;
+    }
+    .at-h1 span { color: var(--at-sws); }
+    .at-sub { font-size: .83rem; color: var(--at-muted); line-height: 1.65; }
+
+    /* Controls */
+    .at-controls {
+      background: var(--at-surface); border: 1px solid var(--at-border);
+      border-radius: var(--at-radius); box-shadow: var(--at-shadow);
+      padding: 24px 24px 20px; margin-bottom: 28px;
+    }
+    .at-controls-row { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-bottom: 16px; }
+    @media (max-width: 680px) { .at-controls-row { grid-template-columns: 1fr; } }
+    .at-ctrl-title {
+      font-family: 'Syne', sans-serif; font-size: .82rem; font-weight: 700;
+      letter-spacing: .04em; text-transform: uppercase; margin-bottom: 12px;
+    }
+    .at-ctrl-title em { font-style: normal; font-size: .7rem; color: var(--at-muted); font-family: 'DM Mono', monospace; font-weight: 400; margin-left: 5px; }
+    .at-ctrl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 480px) { .at-ctrl-grid { grid-template-columns: 1fr 1fr; } }
+
+    /* Fields */
+    .at-field label { display: block; font-size: .67rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--at-muted); margin-bottom: 5px; line-height: 1.35; }
+    .at-field label em { font-style: normal; display: block; color: var(--at-sws); opacity: .75; font-size: .63rem; }
+    .at-wrap input[type="number"] {
+      width: 100%; height: 38px; padding: 0 10px;
+      font-family: 'DM Mono', monospace; font-size: .9rem; font-weight: 500;
+      color: var(--at-text); background: var(--at-bg);
+      border: 1.5px solid var(--at-border); border-radius: 7px; outline: none;
+      transition: border-color .15s, box-shadow .15s; -moz-appearance: textfield;
+    }
+    .at-wrap input[type="number"]::-webkit-inner-spin-button,
+    .at-wrap input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    .at-wrap input[type="number"]:focus { border-color: var(--at-sws); box-shadow: 0 0 0 3px rgba(45,122,79,.12); }
+
+    /* Derived */
+    .at-derived {
+      display: flex; align-items: center; gap: 8px; font-size: .78rem; color: var(--at-muted);
+      padding: 9px 13px; background: var(--at-bg); border-radius: 7px; border: 1px solid var(--at-border); margin-top: 4px;
+    }
+    .at-derived strong { color: var(--at-text); font-weight: 600; }
+
+    /* Advanced */
+    .at-advanced { margin-top: 18px; border-top: 1px solid var(--at-border); padding-top: 16px; }
+    .at-adv-toggle {
+      list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px;
+      font-size: .78rem; font-weight: 500; letter-spacing: .03em; color: var(--at-muted); user-select: none;
+    }
+    .at-adv-toggle::-webkit-details-marker { display: none; }
+    .at-adv-toggle svg:first-child { color: var(--at-sws); flex-shrink: 0; }
+    .at-chevron { margin-left: auto; transition: transform .2s; flex-shrink: 0; }
+    .at-advanced[open] .at-chevron { transform: rotate(180deg); }
+    .at-adv-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 18px; margin-top: 18px; }
+    .at-adv-section { background: var(--at-bg); border: 1px solid var(--at-border); border-radius: 9px; padding: 16px; }
+    .at-adv-hev  { border-color: var(--at-hev-bd); }
+    .at-adv-ev   { border-color: var(--at-ev-bd); }
+    .at-adv-swap { border-color: var(--at-swx-bd); }
+    .at-adv-sec-title { font-family: 'Syne', sans-serif; font-size: .78rem; font-weight: 700; margin-bottom: 12px; line-height: 1.3; }
+    .at-adv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+
+    /* Table */
+    .at-table-scroll { overflow-x: auto; border-radius: var(--at-radius); box-shadow: var(--at-shadow); margin-bottom: 28px; border: 1px solid var(--at-border); }
+    .at-table { width: 100%; min-width: 740px; border-collapse: collapse; background: var(--at-surface); font-size: .81rem; }
+    .at-th-label {
+      background: var(--at-bg); padding: 16px; text-align: left;
+      font-size: .68rem; font-weight: 500; letter-spacing: .07em; text-transform: uppercase; color: var(--at-muted);
+      border-right: 1px solid var(--at-border); min-width: 170px; position: sticky; left: 0; z-index: 3;
+    }
+    .at-th {
+      padding: 14px 14px 16px; text-align: right; font-family: 'Syne', sans-serif;
+      font-size: .8rem; font-weight: 700; line-height: 1.3; min-width: 145px; vertical-align: top; position: relative;
+    }
+    .at-th em { font-style: normal; font-weight: 400; font-family: 'DM Mono', monospace; font-size: .68rem; color: var(--at-muted); display: block; margin-top: 2px; }
+    .at-th-hev { background: var(--at-hev-bg); color: var(--at-hev); border-bottom: 3px solid var(--at-hev-bd); }
+    .at-th-ev  { background: var(--at-ev-bg);  color: var(--at-ev);  border-bottom: 3px solid var(--at-ev-bd); }
+    .at-th-swx { background: var(--at-swx-bg); color: var(--at-swx); border-bottom: 3px solid var(--at-swx-bd); }
+    .at-th-sws { background: var(--at-sws-bg); color: var(--at-sws); border-bottom: 3px solid var(--at-sws-bd); }
+    .at-col-pill { display: inline-block; margin-bottom: 7px; font-size: .63rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; padding: 2px 9px; border-radius: 100px; }
+    .at-pill-hev { background: var(--at-hev-bg); color: var(--at-hev); border: 1px solid var(--at-hev-bd); }
+    .at-pill-ev  { background: var(--at-ev-bg);  color: var(--at-ev);  border: 1px solid var(--at-ev-bd); }
+    .at-pill-swx { background: var(--at-swx-bg); color: var(--at-swx); border: 1px solid var(--at-swx-bd); }
+    .at-pill-sws { background: var(--at-sws-bg); color: var(--at-sws); border: 1px solid var(--at-sws-bd); }
+    .at-col-sub { font-size: .67rem; color: var(--at-muted); margin-top: 5px; font-family: 'DM Mono', monospace; font-weight: 400; }
+    .at-winner-badge {
+      display: none; font-size: .6rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+      color: #fff; background: var(--at-sws); padding: 3px 10px; border-radius: 0 0 8px 8px;
+      position: absolute; top: 0; left: 50%; transform: translateX(-50%); white-space: nowrap;
+    }
+    .at-col-best { box-shadow: inset 0 4px 0 var(--at-sws) !important; }
+    .at-col-best .at-winner-badge { display: block; }
+    .at-td-label {
+      padding: 9px 16px; font-size: .75rem; color: var(--at-text);
+      border-right: 1px solid var(--at-border); background: var(--at-surface);
+      position: sticky; left: 0; z-index: 1; line-height: 1.4;
+    }
+    .at-td-label em { font-style: normal; font-size: .66rem; color: var(--at-muted); display: block; }
+    .at-lbl-total { font-weight: 600; }
+    .at-lbl-annual { font-family: 'Syne', sans-serif; font-weight: 700; }
+    .at-td { padding: 9px 14px; text-align: right; border-bottom: 1px solid #f0ede6; }
+    .at-td-hev { color: var(--at-hev); }
+    .at-td-ev  { color: var(--at-ev); }
+    .at-td-swx { color: var(--at-swx); }
+    .at-td-sws { color: var(--at-sws); }
+    .at-td-neg  { opacity: .6; }
+    .at-td-total { font-weight: 600; background: #fafaf7; }
+    .at-td-annual { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; background: #fafaf7; }
+    .at-winner-cell { background: var(--at-sws-bg) !important; }
+    .at-section-row td { background: #1a1917; color: #f4f3ef; font-size: .68rem; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; padding: 7px 16px; }
+    .at-table tbody tr:not(.at-section-row):hover .at-td { background: #faf9f6; }
+    .at-table tbody tr:not(.at-section-row):hover .at-td-total,
+    .at-table tbody tr:not(.at-section-row):hover .at-td-annual { background: #f0ede6; }
+    .at-table tbody tr.at-annual-row .at-td-label { background: #fafaf7; }
+
+    /* Summary */
+    .at-summary { background: var(--at-sws-bg); border: 1px solid var(--at-sws-bd); border-radius: var(--at-radius); padding: 28px 24px 24px; }
+    .at-summary-title { font-family: 'Syne', sans-serif; font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--at-sws); margin-bottom: 20px; }
+    .at-summary-title em { font-style: normal; font-size: .72rem; font-weight: 400; color: var(--at-muted); font-family: 'DM Mono', monospace; display: block; margin-top: 3px; }
+    .at-summary-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+    @media (max-width: 600px) { .at-summary-cards { grid-template-columns: 1fr; } }
+    .at-sum-card { background: var(--at-surface); border: 1px solid var(--at-sws-bd); border-radius: 10px; padding: 16px 18px; }
+    .at-sum-label { font-size: .7rem; color: var(--at-muted); margin-bottom: 8px; line-height: 1.4; }
+    .at-sum-label em { font-style: normal; display: block; font-size: .67rem; }
+    .at-sum-val { font-family: 'Syne', sans-serif; font-size: clamp(1.5rem, 3vw, 1.9rem); font-weight: 800; letter-spacing: -.02em; color: var(--at-sws); line-height: 1; }
+    .at-sum-unit { font-size: .67rem; color: var(--at-muted); margin-top: 5px; }
+    .at-disclaimer { font-size: .68rem; color: var(--at-muted); line-height: 1.65; text-align: center; border-top: 1px solid var(--at-sws-bd); padding-top: 16px; }
+    .at-adv-note { margin-top: 12px; font-size: .67rem; color: var(--at-muted); line-height: 1.55; padding: 10px 12px; background: var(--at-surface); border-radius: 6px; border-left: 3px solid var(--at-swx-bd); }
+    .at-adv-note em { font-style: normal; display: block; margin-top: 4px; opacity: .8; }
+    @media (max-width: 480px) { .at-wrap { padding: 24px 12px 48px; } .at-adv-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="at-wrap">
+
+  <header class="at-header">
+    <div class="at-badge">
+      <svg width="8" height="8" viewBox="0 0 8 8" fill="currentColor"><circle cx="4" cy="4" r="4"/></svg>
+      TCO Analysis · 全生命周期成本分析
+    </div>
+    <h2 class="at-h1">ARABIA TAXI 换电方案 <span>TCO 经济性测算</span></h2>
+    <p class="at-sub">Battery-Swap EV &nbsp;vs.&nbsp; Charging EV &nbsp;vs.&nbsp; Hybrid &nbsp;·&nbsp; 迪拜 24h 双班倒运营场景 · 单车维度</p>
+  </header>
+
+  <div class="at-controls">
+    <div class="at-controls-row">
+      <div class="at-ctrl-group">
+        <div class="at-ctrl-title">运营假设 <em>Operating Assumptions</em></div>
+        <div class="at-ctrl-grid">
+          <div class="at-field"><label for="at-dailyMileage">日均里程 Daily Mileage<em>km / day</em></label><input type="number" id="at-dailyMileage" min="0" step="10" value="500"></div>
+          <div class="at-field"><label for="at-opDays">年运营天数 Annual Op. Days</label><input type="number" id="at-opDays" min="0" step="1" value="350"></div>
+          <div class="at-field"><label for="at-hourlyRev">小时营收 Hourly Revenue<em>AED / h</em></label><input type="number" id="at-hourlyRev" min="0" step="1" value="60"></div>
+        </div>
+      </div>
+      <div class="at-ctrl-group">
+        <div class="at-ctrl-title">能源价格 <em>Energy Prices</em></div>
+        <div class="at-ctrl-grid">
+          <div class="at-field"><label for="at-oilPrice">油价 Oil Price<em>AED / L</em></label><input type="number" id="at-oilPrice" min="0" step="0.1" value="4.3"></div>
+          <div class="at-field"><label for="at-exElecPrice">外购电价 Grid Electricity<em>AED / kWh</em></label><input type="number" id="at-exElecPrice" min="0" step="0.05" value="1.2"></div>
+          <div class="at-field"><label for="at-sbElecPrice">自建站电价 Own Station<em>AED / kWh</em></label><input type="number" id="at-sbElecPrice" min="0" step="0.05" value="0.5"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="at-derived">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><path d="M16 8h4l3 5v3h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+      年均里程 Annual Mileage: <strong id="at-annualKm">175,000 km</strong>
+    </div>
+
+    <details class="at-advanced">
+      <summary class="at-adv-toggle">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+        高级参数 / Advanced Vehicle Parameters
+        <svg class="at-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </summary>
+      <div class="at-adv-body">
+        <div class="at-adv-section at-adv-hev">
+          <div class="at-adv-sec-title">凯美瑞混动 Camry HEV</div>
+          <div class="at-adv-grid">
+            <div class="at-field"><label for="at-hevPurchase">裸车购置价 Purchase<em>AED</em></label><input type="number" id="at-hevPurchase" value="125900" step="1000" min="0"></div>
+            <div class="at-field"><label for="at-hevResidual">退役残值 Residual<em>AED</em></label><input type="number" id="at-hevResidual" value="25000" step="1000" min="0"></div>
+            <div class="at-field"><label for="at-hevMaint">维保成本 Maintenance<em>AED lifecycle</em></label><input type="number" id="at-hevMaint" value="35000" step="1000" min="0"></div>
+            <div class="at-field"><label for="at-hevBattLoss">电池损失 Battery Loss<em>AED lifecycle</em></label><input type="number" id="at-hevBattLoss" value="5000" step="1000" min="0"></div>
+            <div class="at-field"><label for="at-hevFuelEff">油耗 Fuel Efficiency<em>km / L</em></label><input type="number" id="at-hevFuelEff" value="27.7" step="0.1" min="0.1"></div>
+            <div class="at-field"><label for="at-hevHours">日均运营时 Daily Hours<em>h</em></label><input type="number" id="at-hevHours" value="23.5" step="0.5" min="0" max="24"></div>
+            <div class="at-field"><label for="at-hevYears">生命周期 Lifecycle<em>years</em></label><input type="number" id="at-hevYears" value="4" step="1" min="1" max="30"></div>
+          </div>
+        </div>
+        <div class="at-adv-section at-adv-ev">
+          <div class="at-adv-sec-title">特斯拉 Model 3 Tesla EV (Charging)</div>
+          <div class="at-adv-grid">
+            <div class="at-field"><label for="at-evPurchase">裸车购置价 Purchase<em>AED</em></label><input type="number" id="at-evPurchase" value="144900" step="1000" min="0"></div>
+            <div class="at-field"><label for="at-evResidual">退役残值 Residual<em>AED</em></label><input type="number" id="at-evResidual" value="15000" step="1000" min="0"></div>
+            <div class="at-field"><label for="at-evMaint">维保成本 Maintenance<em>AED lifecycle</em></label><input type="number" id="at-evMaint" value="78000" step="1000" min="0"></div>
+            <div class="at-field"><label for="at-evBattLoss">电池损失 Battery Loss<em>AED lifecycle</em></label><input type="number" id="at-evBattLoss" value="45000" step="1000" min="0"></div>
+            <div class="at-field"><label for="at-evConsump">电耗 Consumption<em>kWh / 100km</em></label><input type="number" id="at-evConsump" value="13.0" step="0.1" min="0"></div>
+            <div class="at-field"><label for="at-evHours">日均运营时 Daily Hours<em>h</em></label><input type="number" id="at-evHours" value="21.0" step="0.5" min="0" max="24"></div>
+            <div class="at-field"><label for="at-evYears">生命周期 Lifecycle<em>years</em></label><input type="number" id="at-evYears" value="5" step="1" min="1" max="30"></div>
+          </div>
+        </div>
+        <div class="at-adv-section at-adv-swap">
+          <div class="at-adv-sec-title">换电车型 Swap EV — BaaS (共用两列)</div>
+          <div class="at-adv-grid">
+            <div class="at-field"><label for="at-swapPurchase">裸车购置价 Purchase<em>AED (no battery)</em></label><input type="number" id="at-swapPurchase" value="105000" step="1000" min="0"></div>
+            <div class="at-field"><label for="at-swapResidual">退役残值 Residual<em>AED</em></label><input type="number" id="at-swapResidual" value="20000" step="1000" min="0"></div>
+            <div class="at-field"><label for="at-swapMaint">维保成本 Maintenance<em>AED lifecycle</em></label><input type="number" id="at-swapMaint" value="43000" step="1000" min="0"></div>
+            <div class="at-field"><label for="at-swapBattLoss">电池损失 Battery Loss<em>AED lifecycle</em></label><input type="number" id="at-swapBattLoss" value="0" step="1000" min="0"></div>
+            <div class="at-field"><label for="at-swapHours">日均运营时 Daily Hours<em>h</em></label><input type="number" id="at-swapHours" value="23.5" step="0.5" min="0" max="24"></div>
+            <div class="at-field"><label for="at-swapYears">生命周期 Lifecycle<em>years</em></label><input type="number" id="at-swapYears" value="5" step="1" min="1" max="30"></div>
+            <div class="at-field"><label for="at-swapExtMult">外购电场景倍率 Grid Scenario<em>× Tesla energy cost</em></label><input type="number" id="at-swapExtMult" value="1.10" step="0.01" min="0.1"></div>
+            <div class="at-field"><label for="at-swapSelfMult">自建站场景倍率 Own-Station Scenario<em>× Tesla energy cost</em></label><input type="number" id="at-swapSelfMult" value="0.85" step="0.01" min="0.1"></div>
+          </div>
+          <div class="at-adv-note">能耗+服务费打包定价：换电站收费 = Tesla 同里程能耗成本 × 倍率。外购电默认 ×1.10（电池折旧转嫁后合理溢价）；自建站默认 ×0.85（低电价+规模效应优惠）。<br><em>Energy + service bundled: swap station charges = Tesla energy cost × multiplier. Grid default ×1.10 (battery depreciation passed through with markup); own-station default ×0.85 (cheap electricity + scale savings).</em></div>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <div class="at-table-scroll">
+    <table class="at-table">
+      <thead>
+        <tr>
+          <th class="at-th-label">指标<br><em>Indicator (AED)</em></th>
+          <th class="at-th at-th-hev" id="at-col-hev">
+            <div class="at-winner-badge">★ 最优方案 BEST</div>
+            <div class="at-col-pill at-pill-hev">HEV</div>
+            凯美瑞混动<br><em>Camry Hybrid</em>
+          </th>
+          <th class="at-th at-th-ev" id="at-col-ev">
+            <div class="at-winner-badge">★ 最优方案 BEST</div>
+            <div class="at-col-pill at-pill-ev">EV 充电</div>
+            特斯拉 Model 3<br><em>Tesla Model 3</em>
+          </th>
+          <th class="at-th at-th-swx" id="at-col-swx">
+            <div class="at-winner-badge">★ 最优方案 BEST</div>
+            <div class="at-col-pill at-pill-swx">换电 · 外购电</div>
+            换电 外购电<br><em>Swap EV · Grid</em>
+            <div class="at-col-sub">能耗+服务费 = Tesla × <span id="at-swx-header">1.10</span></div>
+          </th>
+          <th class="at-th at-th-sws" id="at-col-sws">
+            <div class="at-winner-badge">★ 最优方案 BEST</div>
+            <div class="at-col-pill at-pill-sws">换电 · 自建站</div>
+            换电 自建站<br><em>Swap EV · Own Station</em>
+            <div class="at-col-sub">能耗+服务费 = Tesla × <span id="at-sws-header">0.85</span></div>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="at-section-row"><td colspan="5">基础参数 / Basic Parameters</td></tr>
+        <tr>
+          <td class="at-td-label">生命周期<br><em>Lifecycle</em></td>
+          <td id="at-hev-lifecycle" class="at-td at-td-hev"></td><td id="at-ev-lifecycle" class="at-td at-td-ev"></td><td id="at-swx-lifecycle" class="at-td at-td-swx"></td><td id="at-sws-lifecycle" class="at-td at-td-sws"></td>
+        </tr>
+        <tr>
+          <td class="at-td-label">每日有效运营时间<br><em>Daily Effective Hours</em></td>
+          <td id="at-hev-hours" class="at-td at-td-hev"></td><td id="at-ev-hours" class="at-td at-td-ev"></td><td id="at-swx-hours" class="at-td at-td-swx"></td><td id="at-sws-hours" class="at-td at-td-sws"></td>
+        </tr>
+
+        <tr class="at-section-row"><td colspan="5">资本支出 / Capital Expenditure (CapEx)</td></tr>
+        <tr>
+          <td class="at-td-label">裸车购置价<br><em>Vehicle Purchase Cost</em></td>
+          <td id="at-hev-purchase" class="at-td at-td-hev"></td><td id="at-ev-purchase" class="at-td at-td-ev"></td><td id="at-swx-purchase" class="at-td at-td-swx"></td><td id="at-sws-purchase" class="at-td at-td-sws"></td>
+        </tr>
+        <tr>
+          <td class="at-td-label">退役残值回收<br><em>Residual Value Recovery</em></td>
+          <td id="at-hev-residual" class="at-td at-td-hev at-td-neg"></td><td id="at-ev-residual" class="at-td at-td-ev at-td-neg"></td><td id="at-swx-residual" class="at-td at-td-swx at-td-neg"></td><td id="at-sws-residual" class="at-td at-td-sws at-td-neg"></td>
+        </tr>
+        <tr class="at-total-row">
+          <td class="at-td-label at-lbl-total">净资本支出 (A)<br><em>Net CapEx (A)</em></td>
+          <td id="at-hev-capex" class="at-td at-td-hev at-td-total"></td><td id="at-ev-capex" class="at-td at-td-ev at-td-total"></td><td id="at-swx-capex" class="at-td at-td-swx at-td-total"></td><td id="at-sws-capex" class="at-td at-td-sws at-td-total"></td>
+        </tr>
+
+        <tr class="at-section-row"><td colspan="5">运营支出 / Operating Expenditure (OpEx)</td></tr>
+        <tr>
+          <td class="at-td-label">能耗成本<br><em>Energy Cost (fuel / electricity / swap)</em></td>
+          <td id="at-hev-energy" class="at-td at-td-hev"></td><td id="at-ev-energy" class="at-td at-td-ev"></td><td id="at-swx-energy" class="at-td at-td-swx"></td><td id="at-sws-energy" class="at-td at-td-sws"></td>
+        </tr>
+        <tr>
+          <td class="at-td-label">维保成本<br><em>Maintenance &amp; Major Repairs</em></td>
+          <td id="at-hev-maint" class="at-td at-td-hev"></td><td id="at-ev-maint" class="at-td at-td-ev"></td><td id="at-swx-maint" class="at-td at-td-swx"></td><td id="at-sws-maint" class="at-td at-td-sws"></td>
+        </tr>
+        <tr>
+          <td class="at-td-label">电池衰减 / 停运损失<br><em>Battery Degradation / Downtime Loss</em></td>
+          <td id="at-hev-batt" class="at-td at-td-hev"></td><td id="at-ev-batt" class="at-td at-td-ev"></td><td id="at-swx-batt" class="at-td at-td-swx"></td><td id="at-sws-batt" class="at-td at-td-sws"></td>
+        </tr>
+        <tr class="at-total-row">
+          <td class="at-td-label at-lbl-total">净运营支出 (B)<br><em>Net OpEx (B)</em></td>
+          <td id="at-hev-opex" class="at-td at-td-hev at-td-total"></td><td id="at-ev-opex" class="at-td at-td-ev at-td-total"></td><td id="at-swx-opex" class="at-td at-td-swx at-td-total"></td><td id="at-sws-opex" class="at-td at-td-sws at-td-total"></td>
+        </tr>
+
+        <tr class="at-section-row"><td colspan="5">收益测算 / Revenue Projection</td></tr>
+        <tr class="at-total-row">
+          <td class="at-td-label at-lbl-total">生命周期总营收 (C)<br><em>Lifecycle Revenue (C)</em></td>
+          <td id="at-hev-rev" class="at-td at-td-hev at-td-total"></td><td id="at-ev-rev" class="at-td at-td-ev at-td-total"></td><td id="at-swx-rev" class="at-td at-td-swx at-td-total"></td><td id="at-sws-rev" class="at-td at-td-sws at-td-total"></td>
+        </tr>
+
+        <tr class="at-section-row"><td colspan="5">利润总账 / Profit Summary &nbsp;C − A − B</td></tr>
+        <tr>
+          <td class="at-td-label at-lbl-total">全生命周期净利润<br><em>Lifetime Net Profit</em></td>
+          <td id="at-hev-profit" class="at-td at-td-hev at-td-total"></td><td id="at-ev-profit" class="at-td at-td-ev at-td-total"></td><td id="at-swx-profit" class="at-td at-td-swx at-td-total"></td><td id="at-sws-profit" class="at-td at-td-sws at-td-total"></td>
+        </tr>
+        <tr class="at-annual-row">
+          <td class="at-td-label at-lbl-annual">年化净利润<br><em>Annual Net Profit</em></td>
+          <td id="at-hev-annual" class="at-td at-td-hev at-td-annual"></td><td id="at-ev-annual" class="at-td at-td-ev at-td-annual"></td><td id="at-swx-annual" class="at-td at-td-swx at-td-annual"></td><td id="at-sws-annual" class="at-td at-td-sws at-td-annual"></td>
+        </tr>
+        <tr>
+          <td class="at-td-label">每公里净利<br><em>Net Profit per km (AED)</em></td>
+          <td id="at-hev-perkm" class="at-td at-td-hev"></td><td id="at-ev-perkm" class="at-td at-td-ev"></td><td id="at-swx-perkm" class="at-td at-td-swx"></td><td id="at-sws-perkm" class="at-td at-td-sws"></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="at-summary">
+    <div class="at-summary-title">
+      换电·自建站 年化净利润优势
+      <em>Swap EV (Own Station) Annual Net Profit Advantage per Vehicle</em>
+    </div>
+    <div class="at-summary-cards">
+      <div class="at-sum-card">
+        <div class="at-sum-label">vs 凯美瑞混动<br><em>vs Camry HEV</em></div>
+        <div class="at-sum-val" id="at-vs-hev">—</div>
+        <div class="at-sum-unit">AED / vehicle / year</div>
+      </div>
+      <div class="at-sum-card">
+        <div class="at-sum-label">vs 特斯拉 EV 充电<br><em>vs Tesla Model 3</em></div>
+        <div class="at-sum-val" id="at-vs-ev">—</div>
+        <div class="at-sum-unit">AED / vehicle / year</div>
+      </div>
+      <div class="at-sum-card">
+        <div class="at-sum-label">vs 换电·外购电<br><em>vs Swap EV Grid</em></div>
+        <div class="at-sum-val" id="at-vs-swx">—</div>
+        <div class="at-sum-unit">AED / vehicle / year</div>
+      </div>
+    </div>
+    <p class="at-disclaimer">
+      数据为估算值，基于用户输入的运营假设。实际成本受市场价格、车型选型及政策变化影响，换电车型电耗数据待红旗官方确认。<br>
+      Figures are estimates based on user-defined assumptions. Actual costs subject to market prices, vehicle selection and regulatory changes.
+    </p>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var D = {
+    oilPrice:4.30,exElecPrice:1.20,sbElecPrice:0.50,dailyMileage:500,opDays:350,hourlyRev:60,
+    hevPurchase:125900,hevResidual:25000,hevMaint:35000,hevBattLoss:5000,hevFuelEff:27.7,hevHours:23.5,hevYears:4,
+    evPurchase:144900,evResidual:15000,evMaint:78000,evBattLoss:45000,evConsump:13.0,evHours:21.0,evYears:5,
+    swapPurchase:105000,swapResidual:20000,swapMaint:43000,swapBattLoss:0,swapHours:23.5,swapYears:5,
+    swapExtMult:1.10,swapSelfMult:0.85
+  };
+  function $id(id){return document.getElementById(id);}
+  function getVal(id,def){var el=$id(id);if(!el)return def;var v=parseFloat(el.value);return(isNaN(v)||v<0)?def:v;}
+  function fmtAED(n){if(n===undefined||n===null||isNaN(n))return'—';var r=Math.round(n);return(r<0?'−':'')+Math.abs(r).toLocaleString('en-US');}
+  function setText(id,val){var el=$id(id);if(el)el.textContent=val;}
+  function calcVehicle(p,energyFn){
+    var aKm=p.dailyKm*p.opDays,lcKm=aKm*p.years,lcDays=p.opDays*p.years;
+    var capex=p.purchase-p.residual,energy=energyFn(lcKm),opex=energy+p.maint+p.battLoss;
+    var rev=lcDays*p.hours*p.hourlyRev,profit=rev-capex-opex;
+    return{lcKm,lcDays,purchase:p.purchase,residual:p.residual,capex,energy,maint:p.maint,battLoss:p.battLoss,opex,hours:p.hours,revenue:rev,profit,annual:profit/p.years,perkm:profit/lcKm,years:p.years};
+  }
+  function fillCol(pfx,r){
+    setText(pfx+'-lifecycle',r.years+' yrs · '+Math.round(r.lcKm/1000)+',000 km');
+    setText(pfx+'-hours',r.hours.toFixed(1)+' h / day');
+    setText(pfx+'-purchase',fmtAED(r.purchase));
+    setText(pfx+'-residual','('+fmtAED(r.residual)+')');
+    setText(pfx+'-capex',fmtAED(r.capex));
+    setText(pfx+'-energy',fmtAED(r.energy));
+    setText(pfx+'-maint',fmtAED(r.maint));
+    setText(pfx+'-batt',fmtAED(r.battLoss));
+    setText(pfx+'-opex',fmtAED(r.opex));
+    setText(pfx+'-rev',fmtAED(r.revenue));
+    setText(pfx+'-profit',fmtAED(r.profit));
+    setText(pfx+'-annual',fmtAED(r.annual));
+    setText(pfx+'-perkm',r.perkm.toFixed(3)+' AED');
+  }
+  function calcAll(){
+    var oil=getVal('at-oilPrice',D.oilPrice),exElec=getVal('at-exElecPrice',D.exElecPrice);
+    var dailyKm=getVal('at-dailyMileage',D.dailyMileage),opDays=getVal('at-opDays',D.opDays),hourlyRev=getVal('at-hourlyRev',D.hourlyRev);
+    var swapExtMult=getVal('at-swapExtMult',D.swapExtMult),swapSelfMult=getVal('at-swapSelfMult',D.swapSelfMult);
+    var base={dailyKm,opDays,hourlyRev};
+    var hP=Object.assign({},base,{purchase:getVal('at-hevPurchase',D.hevPurchase),residual:getVal('at-hevResidual',D.hevResidual),maint:getVal('at-hevMaint',D.hevMaint),battLoss:getVal('at-hevBattLoss',D.hevBattLoss),fuelEff:getVal('at-hevFuelEff',D.hevFuelEff),hours:getVal('at-hevHours',D.hevHours),years:getVal('at-hevYears',D.hevYears)});
+    var eP=Object.assign({},base,{purchase:getVal('at-evPurchase',D.evPurchase),residual:getVal('at-evResidual',D.evResidual),maint:getVal('at-evMaint',D.evMaint),battLoss:getVal('at-evBattLoss',D.evBattLoss),consump:getVal('at-evConsump',D.evConsump),hours:getVal('at-evHours',D.evHours),years:getVal('at-evYears',D.evYears)});
+    var sP=Object.assign({},base,{purchase:getVal('at-swapPurchase',D.swapPurchase),residual:getVal('at-swapResidual',D.swapResidual),maint:getVal('at-swapMaint',D.swapMaint),battLoss:getVal('at-swapBattLoss',D.swapBattLoss),hours:getVal('at-swapHours',D.swapHours),years:getVal('at-swapYears',D.swapYears)});
+    var hR=calcVehicle(hP,function(km){return km*(1/hP.fuelEff)*oil;});
+    var eR=calcVehicle(eP,function(km){return km*(eP.consump/100)*exElec;});
+    var sxR=calcVehicle(sP,function(){return eR.energy*swapExtMult;});
+    var ssR=calcVehicle(sP,function(){return eR.energy*swapSelfMult;});
+    setText('at-annualKm',Math.round(dailyKm*opDays).toLocaleString('en-US')+' km');
+    setText('at-swx-header',swapExtMult.toFixed(2));
+    setText('at-sws-header',swapSelfMult.toFixed(2));
+    fillCol('at-hev',hR);fillCol('at-ev',eR);fillCol('at-swx',sxR);fillCol('at-sws',ssR);
+    function fmtD(n){return(n>=0?'+':'−')+Math.abs(Math.round(n)).toLocaleString('en-US');}
+    setText('at-vs-hev',fmtD(ssR.annual-hR.annual));
+    setText('at-vs-ev',fmtD(ssR.annual-eR.annual));
+    setText('at-vs-swx',fmtD(ssR.annual-sxR.annual));
+    var cols=[{id:'at-col-hev',val:hR.annual,cells:['at-hev-profit','at-hev-annual']},{id:'at-col-ev',val:eR.annual,cells:['at-ev-profit','at-ev-annual']},{id:'at-col-swx',val:sxR.annual,cells:['at-swx-profit','at-swx-annual']},{id:'at-col-sws',val:ssR.annual,cells:['at-sws-profit','at-sws-annual']}];
+    var best=Math.max(cols[0].val,cols[1].val,cols[2].val,cols[3].val);
+    cols.forEach(function(c){
+      var th=$id(c.id),w=(Math.abs(c.val-best)<0.01);
+      if(th){if(w)th.classList.add('at-col-best');else th.classList.remove('at-col-best');}
+      c.cells.forEach(function(id){var el=$id(id);if(!el)return;if(w)el.classList.add('at-winner-cell');else el.classList.remove('at-winner-cell');});
+    });
+  }
+  function init(){
+    if(!$id('at-oilPrice'))return;
+    document.querySelectorAll('.at-wrap input[type="number"]').forEach(function(el){el.addEventListener('input',calcAll);});
+    calcAll();
+  }
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',init);}else{init();}
+})();
+</script>
+</body>
+</html>
